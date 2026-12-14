@@ -1,9 +1,4 @@
-"""Portable Cloud Run IAM + Local OIDC token & LiteLLM helper.
-
-- Locally (LLM_AUTH_MODE=none): connects directly to LM Studio at http://localhost:1234/v1.
-- On Cloud Run (LLM_AUTH_MODE=cloud_run_iam): dynamically fetches and caches Google OIDC
-  Identity Tokens for Cloud Run IAM (--no-allow-unauthenticated) so tokens never expire.
-"""
+"""Portable Cloud Run IAM + Local OIDC token & LiteLLM helper."""
 
 import os
 import time
@@ -16,21 +11,15 @@ from google.adk.models.llm_response import LlmResponse
 from google.auth.transport.requests import Request as GoogleAuthRequest
 from google.oauth2 import id_token
 
-# Simple in-memory OIDC token cache: audience -> (token, expires_at_epoch)
 _TOKEN_CACHE: dict[str, tuple[str, float]] = {}
 
 
 def get_cloud_run_audience(url: str) -> str:
-    """Return scheme://host[:port] audience required by Cloud Run IAM."""
     parsed = urlparse(url)
     return f"{parsed.scheme}://{parsed.netloc}"
 
 
 def get_cloud_run_id_token(target_url: str) -> str | None:
-    """Fetch a cached Google OIDC ID token for an HTTPS Cloud Run URL.
-
-    Returns None when targeting localhost (no auth needed locally).
-    """
     parsed = urlparse(target_url)
     if parsed.scheme != "https" or parsed.hostname in {"localhost", "127.0.0.1"}:
         return None
@@ -42,7 +31,6 @@ def get_cloud_run_id_token(target_url: str) -> str | None:
         return cached[0]
 
     token = id_token.fetch_id_token(GoogleAuthRequest(), audience)
-    # Google OIDC tokens are valid for 3600s; refresh after 50 minutes
     _TOKEN_CACHE[audience] = (token, now + 3000)
     return token
 

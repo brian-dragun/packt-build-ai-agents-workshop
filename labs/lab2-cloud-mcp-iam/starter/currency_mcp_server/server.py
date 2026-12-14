@@ -1,4 +1,4 @@
-"""Lab 2 Starter: Currency MCP Server (Streamable HTTP) with dynamic scope elevation checks."""
+"""Lab 2 Solution: Currency MCP Server (Streamable HTTP) with dynamic scope elevation checks."""
 
 import contextvars
 import os
@@ -9,7 +9,6 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
-# Captures per-request X-Tool-Scope header sent by authenticated callers
 CURRENT_TOOL_SCOPE: contextvars.ContextVar[str] = contextvars.ContextVar(
     "current_tool_scope", default="currency:read"
 )
@@ -84,24 +83,20 @@ def get_treasury_bulk_quote(
     Required scope: currency:elevated (dynamic scope elevation).
     """
     active_scope = CURRENT_TOOL_SCOPE.get()
-
-    # TODO (Lab 2 - Step 2):
-    # Enforce dynamic scope elevation!
-    # Check if "currency:elevated" is in active_scope. If NOT, return a dict:
-    #   {
-    #     "error": "scope_elevation_required",
-    #     "required_scope": "currency:elevated",
-    #     "active_scope": active_scope,
-    #     "message": "Call request_elevated_scope with a business justification, then retry.",
-    #   }
-    _ = active_scope
+    if "currency:elevated" not in active_scope:
+        return {
+            "error": "scope_elevation_required",
+            "required_scope": "currency:elevated",
+            "active_scope": active_scope,
+            "message": "Call request_elevated_scope with a business justification, then retry.",
+        }
 
     rate_info = _fetch_rate(currency_from, currency_to, "latest")
     if "error" in rate_info:
         return rate_info
     dst = currency_to.strip().upper()
     spot_rate = rate_info["rates"][dst]
-    treasury_rate = round(spot_rate * 1.005, 4)  # 0.5% preferred corporate spread
+    treasury_rate = round(spot_rate * 1.005, 4)
     return {
         "base": currency_from.strip().upper(),
         "target": dst,

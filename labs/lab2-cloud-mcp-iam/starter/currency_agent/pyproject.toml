@@ -1,7 +1,7 @@
 [project]
 name = "lab2-currency-agent"
 version = "0.1.0"
-description = "Lab 2: Cloud Run Currency Agent with IAM-secured MCP & shared Gemma 4"
+description = "Lab 2 Solution: Cloud Run Currency Agent with IAM-secured MCP & shared Gemma 4"
 requires-python = ">=3.11"
 dependencies = [
     "google-adk[mcp]>=1.14.0",

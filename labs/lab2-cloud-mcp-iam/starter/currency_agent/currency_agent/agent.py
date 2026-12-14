@@ -1,4 +1,4 @@
-"""Lab 2 Starter: Currency Agent connected to an IAM-secured MCP Server."""
+"""Lab 2 Solution: Currency Agent connected to an IAM-secured MCP Server."""
 
 import os
 from dotenv import load_dotenv
@@ -34,12 +34,13 @@ def request_elevated_scope(business_justification: str, tool_context: ToolContex
 
 def mcp_header_provider(readonly_context: ReadonlyContext) -> dict[str, str]:
     """Dynamically supply Cloud Run OIDC auth + active tool scope on every MCP call."""
-    # TODO (Lab 2 - Step 2):
-    # 1. Start with headers = {"X-Tool-Scope": readonly_context.state.get("tool_scope", "currency:read")}
-    # 2. Fetch an OIDC token via get_cloud_run_id_token(MCP_SERVER_URL).
-    #    If a token is returned (Cloud Run HTTPS), set headers["Authorization"] = f"Bearer {token}".
-    # 3. Return headers.
-    raise NotImplementedError("Complete mcp_header_provider() in currency_agent/agent.py")
+    headers: dict[str, str] = {
+        "X-Tool-Scope": str(readonly_context.state.get("tool_scope", "currency:read")),
+    }
+    token = get_cloud_run_id_token(MCP_SERVER_URL)
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
 
 
 SYSTEM_INSTRUCTION = """You are a specialized currency conversion and corporate FX assistant.
@@ -49,13 +50,19 @@ with the user's business justification, then immediately retry `get_treasury_bul
 Always state the exchange rate, converted amount, and whether a standard or treasury rate was used.
 """
 
-# TODO (Lab 2 - Step 2):
-# Attach McpToolset(connection_params=StreamableHTTPConnectionParams(url=MCP_SERVER_URL), header_provider=mcp_header_provider)
-# alongside `request_elevated_scope` in `tools=[...]`.
+mcp_toolset = McpToolset(
+    connection_params=StreamableHTTPConnectionParams(
+        url=MCP_SERVER_URL,
+        timeout=15.0,
+        sse_read_timeout=120.0,
+    ),
+    header_provider=mcp_header_provider,
+)
+
 root_agent = Agent(
     name="currency_agent",
     model=create_llm(),
     description="Handles currency exchange rates and corporate treasury quotes via secured MCP tools.",
     instruction=SYSTEM_INSTRUCTION,
-    tools=[request_elevated_scope],
+    tools=[mcp_toolset, request_elevated_scope],
 )

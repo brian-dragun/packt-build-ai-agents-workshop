@@ -1,7 +1,7 @@
 [project]
 name = "lab2-currency-mcp-server"
 version = "0.1.0"
-description = "Lab 2: Streamable HTTP Currency MCP Server with dynamic scope verification"
+description = "Lab 2 Solution: Streamable HTTP Currency MCP Server with dynamic scope verification"
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=1.9.0,<2.0.0",
